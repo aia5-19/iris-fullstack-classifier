@@ -1,19 +1,51 @@
 # Iris Full-Stack Classifier
 
-- **Description:** Extend the FastAPI Iris classifier with a web UI and PostgreSQL inference logging, all runnable with Docker Compose.
-- **Inputs:** Sepal length, sepal width, petal length, and petal width in centimetres.
-- **Classes:** Setosa, versicolor, and virginica.
+A full-stack Iris species classifier, runnable with a single command:
 
-## Assignment
+- **API** (`api/`): FastAPI service serving a trained scikit-learn model (`POST /predict`) and logging every inference to PostgreSQL.
+- **UI** (`ui/`): Streamlit app with a floral theme where you enter sepal/petal measurements (cm) and see the predicted species.
+- **Database**: `postgres:16-alpine` with a persistent volume (`pgdata`).
 
-- Create a `ui/` directory with a Streamlit app for entering the four measurements.
-- Send the measurements from the UI to the API's `POST /predict` endpoint and display the predicted species.
-- Add a `ui/Dockerfile` to build and run the Streamlit app.
-- Add a root-level `compose.yaml` with services for the API, UI, and PostgreSQL.
-- Use the lightweight official PostgreSQL image `postgres:16-alpine` and configure a persistent data volume.
-- Create `api/.env` with a `DATABASE_URL` for the Compose PostgreSQL service, for example:
-  `DATABASE_URL=postgresql://postgres:postgres@db:5432/iris`
-- Keep the database name, user, and password consistent between `api/.env` and the Compose PostgreSQL settings.
-- Configure the UI to call the API at `http://api:8000` from inside Compose; use the Compose service name, not `localhost`.
-- Start the full stack from the project root with `docker compose up --build`.
-- Verify the UI prediction, API docs at `http://localhost:8000/docs`, and inference records in PostgreSQL.
+Classes: setosa (0), versicolor (1), virginica (2).
+
+## Run
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| UI (Streamlit) | http://localhost:8501 |
+| API docs (Swagger) | http://localhost:8000/docs |
+
+Inside Compose the UI reaches the API at `http://api:8000` (service name, not `localhost`).
+
+## Verify the database logging
+
+After making a prediction in the UI:
+
+```bash
+docker compose exec db psql -U postgres -d iris -c "select * from inferences;"
+```
+
+## Configuration
+
+`api/.env` holds the connection string used by the API; it matches the PostgreSQL settings in `compose.yaml`:
+
+```
+DATABASE_URL=postgresql://postgres:postgres@db:5432/iris
+```
+
+## UI theme
+
+The UI uses a flower-photo background. Two themes are included: `blossom` (default, pink flowers on warm yellow) and `daisies`. To switch, add `UI_THEME: daisies` under `ui` -> `environment` in `compose.yaml` and rebuild.
+
+## Stop
+
+```bash
+docker compose down        # keep data
+docker compose down -v     # also delete the database volume
+```
+
+See `api/README.md` for API details.
